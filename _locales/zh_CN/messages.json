@@ -1,0 +1,10 @@
+{
+  "extensionName": {
+    "message": "标签自动分组",
+    "description": "扩展名称，显示在浏览器与商店列表中。"
+  },
+  "extensionDescription": {
+    "message": "新标签打开或跳转时，按白名单或主域名自动归入原生标签组；可选闲置休眠与窗口合并。纯本地运行。",
+    "description": "扩展简介（上限 132 字符）。"
+  }
+}

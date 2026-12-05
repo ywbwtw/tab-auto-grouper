@@ -1,0 +1,10 @@
+{
+  "extensionName": {
+    "message": "Tab Auto Grouper",
+    "description": "Extension name shown in the browser and store listing."
+  },
+  "extensionDescription": {
+    "message": "Auto-groups tabs by domain whitelist or main domain, on open and on navigation. Optional idle suspend and window merge. Local only.",
+    "description": "Short description of the extension (max 132 characters)."
+  }
+}

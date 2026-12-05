@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>标签自动分组</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>标签自动分组</h1>
+
+  <fieldset class="block">
+    <legend>模式（二选一）</legend>
+    <label class="radio">
+      <input type="radio" name="mode" value="whitelist">
+      <span>白名单模式</span>
+    </label>
+    <label class="radio">
+      <input type="radio" name="mode" value="domain">
+      <span>全域域名自动分组</span>
+    </label>
+    <p id="whitelistHint" class="hint">
+      只有命中下方白名单的域名才会被分组；未命中的标签保持独立，不做任何操作。
+    </p>
+    <p id="domainHint" class="hint warn">
+      全域自动分组会以域名作为默认组名。手动修改组名后，后续同域名的新标签不会识别这个改名后的组，
+      会另新建一个以域名命名的分组。
+    </p>
+  </fieldset>
+
+  <fieldset class="block" id="whitelistBlock">
+    <legend>白名单</legend>
+    <table id="ruleTable">
+      <thead>
+        <tr>
+          <th class="col-domain">匹配域名</th>
+          <th class="col-name">目标分组名</th>
+          <th class="col-color">颜色</th>
+          <th class="col-del"></th>
+        </tr>
+      </thead>
+      <tbody id="ruleBody"></tbody>
+    </table>
+    <button type="button" id="addRuleBtn" class="btn">+ 添加一条</button>
+  </fieldset>
+
+  <fieldset class="block">
+    <legend>选项</legend>
+    <label class="check">
+      <input type="checkbox" id="distinguishSubdomain">
+      <span>区分子域名</span>
+    </label>
+    <p class="hint" id="subdomainHint"></p>
+  </fieldset>
+
+  <fieldset class="block">
+    <legend>可选：休眠与窗口合并</legend>
+    <label class="check">
+      <input type="checkbox" id="idleSuspend">
+      <span>闲置自动休眠</span>
+    </label>
+    <div class="inline">
+      <span>分组内标签闲置</span>
+      <input type="number" id="idleMinutes" min="1" max="1440" step="1">
+      <span>分钟后休眠</span>
+    </div>
+    <p class="hint">
+      仅休眠<strong>分组内</strong>的标签；固定标签、正在发声的标签、当前活动标签不会被动。
+      休眠会释放内存但丢失页面状态（表单、播放进度），点回标签时浏览器会自动重新加载。
+    </p>
+    <label class="check">
+      <input type="checkbox" id="mergeWindows">
+      <span>允许合并窗口</span>
+    </label>
+    <p class="hint">
+      开启后可使用下方按钮：把其他窗口里与当前窗口<strong>已有分组同名</strong>的标签移到当前窗口并入组。
+      不会新建分组，不会修改任何分组的名称与颜色；弹窗/小窗口与固定标签不动。
+    </p>
+  </fieldset>
+
+  <div class="actions">
+    <button type="button" id="saveBtn" class="btn primary">保存</button>
+    <button type="button" id="tidyBtn" class="btn">整理当前窗口</button>
+    <button type="button" id="mergeBtn" class="btn">合并同域名标签</button>
+  </div>
+
+  <p id="status" class="status"></p>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
