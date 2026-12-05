@@ -112,4 +112,8 @@ node tools/soak.mjs 8 60     # 随机浸泡：8 轮 x 60 次随机操作（两�
 node tools/repro.mjs         # 最小复现：白名单下「百度 -> 未命中域名」应移出分组
 ```
 
-两个脚本都自带内存版 chrome API（`tools/mock-browser.mjs`），不需要联网、不需要真浏览器。
+以上脚本都自带内存版 chrome API（`tools/mock-browser.mjs`），不需要联网、不需要真浏览器。
+
+## 七、许可证
+
+[MIT](LICENSE) © 2026 ywbwtw
