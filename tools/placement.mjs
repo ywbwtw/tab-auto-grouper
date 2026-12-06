@@ -65,6 +65,54 @@ async function setup(c, tag) {
   check('P3 组内标签跳走后出组且位置不变', before, mock.indexOf(opener));
 }
 
+
+/* P4 复刻现场（白名单）：连续多个分组，从组内页面开未命中站点 -> 必须在组右侧，且不能并进别的组 */
+{
+  const mock = installMock();
+  mock.state.localStorage.tabAutoGrouperConfig = {
+    mode: 'whitelist',
+    distinguishSubdomain: false,
+    idleSuspend: false,
+    idleMinutes: 30,
+    mergeWindows: false,
+    whitelist: [
+      { domain: '192.168.31.7', groupName: '飞牛', color: 'cyan' },
+      { domain: 'javdb.com', groupName: 'JavDB', color: 'red' },
+      { domain: 'sehuatang.net', groupName: '色花堂', color: 'purple' }
+    ]
+  };
+  await bootBackground(mock, 'P4');
+  await mock.flush(30);
+
+  mock.newTab('chrome://newtab');
+  await mock.flush(20);
+  const fnos = mock.newTab('about:blank');
+  await mock.flush(20);
+  mock.navigate(fnos, 'http://192.168.31.7:5666/');
+  await mock.flush(250);
+  mock.newTab('http://192.168.31.7:3000/', { openerTabId: fnos, inheritGroup: true }); // metacubexd 同 host
+  await mock.flush(250);
+  const javdb = mock.newTab('https://javdb.com/', { openerTabId: fnos, inheritGroup: true });
+  await mock.flush(300);
+  const sht = mock.newTab('https://sehuatang.net/', { openerTabId: fnos, inheritGroup: true });
+  await mock.flush(300);
+
+  const fnosGroup = mock.groupOf(fnos);
+  const before = Math.max(...[...mock.state.tabs.values()].filter(t => t.groupId === fnosGroup).map(t => t.index));
+
+  const google = mock.newTab('https://www.google.com/', { openerTabId: fnos, inheritGroup: true });
+  await mock.flush(600);
+
+  const fnosLast = Math.max(
+    ...[...mock.state.tabs.values()].filter((t) => t.groupId === fnosGroup).map((t) => t.index)
+  );
+  check('P4a 谷歌未命中白名单 -> 不在任何分组', -1, mock.groupOf(google));
+  check('P4b 谷歌紧邻「飞牛」组右侧（插在飞牛与 JavDB 之间）', fnosLast + 1, mock.indexOf(google));
+  check('P4e 谷歌在 JavDB 组之前', true, mock.indexOf(google) < mock.indexOf(javdb));
+  check('P4c 其他组未被破坏', 'JavDB', mock.groupTitle(mock.groupOf(javdb)));
+  check('P4d 色花堂组未受影响', '色花堂', mock.groupTitle(mock.groupOf(sht)));
+}
+
 const w = rows.reduce((m, r) => Math.max(m, r.name.length), 0);
 console.log('\n位置断言：\n');
 for (const r of rows) console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name.padEnd(w)}  期望=${r.expect}  实测=${r.actual}`);

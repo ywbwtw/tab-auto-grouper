@@ -178,6 +178,52 @@ export function installMock({ mode = 'whitelist', whitelist = [], distinguishSub
         const target = index === undefined || index < 0 || index > arrTo.length ? arrTo.length : index;
         arrTo.splice(target, 0, tabId);
         reindex(state);
+
+        // Chromium 的 GetGroupToAssign：移动后按「新位置」重新推断归属。
+        const nowIndex = stripIndex(state, tabId);
+
+        // (a) 落在别的分组区间内 -> 并进那个分组
+        let absorbed = false;
+        for (const [gid, g] of [...state.groups]) {
+          if (g.windowId !== tab.windowId || gid === tab.groupId) continue;
+          const mem = [...state.tabs.values()]
+            .filter((t) => t.groupId === gid)
+            .sort((a, b) => stripIndex(state, a) - stripIndex(state, b));
+          if (!mem.length) continue;
+          const first = stripIndex(state, mem[0].id);
+          const last = stripIndex(state, mem[mem.length - 1].id);
+          if (nowIndex >= first && nowIndex <= last) {
+            const oldGid = tab.groupId;
+            tab.groupId = gid;
+            emitTabUpdated(tabId, { groupId: gid });
+            if (oldGid !== NO_GROUP) {
+              const left = [...state.tabs.values()].filter((t) => t.groupId === oldGid);
+              if (!left.length) state.groups.delete(oldGid);
+            }
+            absorbed = true;
+            break;
+          }
+        }
+
+        // (b) 没被并组、但离开自己分组的区间 -> 脱组
+        if (!absorbed && tab.groupId !== NO_GROUP) {
+          const own = [...state.tabs.values()]
+            .filter((t) => t.groupId === tab.groupId && t.id !== tabId)
+            .sort((a, b) => stripIndex(state, a) - stripIndex(state, b));
+          if (own.length) {
+            const first = stripIndex(state, own[0].id);
+            const last = stripIndex(state, own[own.length - 1].id);
+            if (nowIndex < first || nowIndex > last) {
+              const oldGid = tab.groupId;
+              tab.groupId = NO_GROUP;
+              emitTabUpdated(tabId, { groupId: NO_GROUP });
+              const left = [...state.tabs.values()].filter((t) => t.groupId === oldGid);
+              if (!left.length) state.groups.delete(oldGid);
+            }
+          }
+        }
+
+        dropEmptyGroups();
         return { ...clone(tab), index: stripIndex(state, tabId) };
       },
       async discard(tabId) {
@@ -197,6 +243,27 @@ export function installMock({ mode = 'whitelist', whitelist = [], distinguishSub
       async get(groupId) {
         const g = state.groups.get(groupId);
         if (!g) throw new Error('No group with id: ' + groupId);
+        return { ...g };
+      },
+      async move(groupId, { windowId, index } = {}) {
+        const g = state.groups.get(groupId);
+        if (!g) throw new Error('No group with id: ' + groupId);
+        const members = [...state.tabs.values()]
+          .filter((t) => t.groupId === groupId)
+          .sort((a, b) => stripIndex(state, a) - stripIndex(state, b));
+        if (!members.length) return { ...g };
+        const ids = members.map((t) => t.id);
+        const arr = state.strip.get(g.windowId) || [];
+        const insertAt = ids.map((id) => arr.indexOf(id)).sort((a, b) => a - b)[0];
+        for (const id of ids) {
+          const at = arr.indexOf(id);
+          if (at >= 0) arr.splice(at, 1);
+        }
+        let target = index === undefined || index < 0 ? insertAt : index;
+        if (target > arr.length) target = arr.length;
+        arr.splice(target, 0, ...ids);
+        if (windowId !== undefined) g.windowId = windowId;
+        reindex(state);
         return { ...g };
       },
       async update(groupId, props) {
